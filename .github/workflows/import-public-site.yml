@@ -1,0 +1,41 @@
+name: Import verified public website
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-public-site.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the 60 approved release files once
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -e index.html; then exit 0; fi
+          base=https://ocd-fighter.carefulspark1024.chatgpt.site
+          bundle="$RUNNER_TEMP/web.tar"
+          curl -fsS --retry 3 "$base/web.tar" -o "$bundle"
+          echo "2f4b263980a8aaf6161d14bb831195ee35f308125d470d17862d45bdde4a0948  $bundle" | sha256sum -c -
+          tar -xf "$bundle" --no-same-owner
+          cd game/v192
+          while read -r sha asset; do
+            curl -fsS --retry 3 "$base/game/v192/$asset" -o "$asset"
+            echo "$sha  $asset" | sha256sum -c -
+          done <<'DIGESTS'
+          9ed85643181ce4cb0434d8f69c1691df1c8f206852578a94d360d01078d97031 core-9ed85643181ce4.bin
+          1ef4e6cd2b24a714db41e12659d62875905a2948db00563c6b4db531f9691df3 part0-1ef4e6cd2b24a7.bin
+          f221b0e397103bddc2f9a64eb61eeaf8894ddae4539e06c435999472dd1a33ef part1-f221b0e397103b.bin
+          9787460a3c1b4cf4b62d2cc1b4a09476aecda76f739bc3e276ac56543d3eb213 part2-9787460a3c1b4c.bin
+          6eb6cba3d17bf82ccfd235e553093f49e5d4aabda48983dc370f893ff8d28bc2 part3-6eb6cba3d17bf8.bin
+          ac3e5f2f60df0304447d3f73d3aa3a69b49132f8f33021f041ca6ab959d06070 small-ac3e5f2f60df03.bin
+          DIGESTS
+          cd ../..
+          git add -- art assets game/v192 config.js site.js index.html robots.txt sitemap.xml style.css
+          test "$(git diff --cached --name-only | wc -l)" -eq 60
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish OCD Fighter and self-hosted demo 1.9.2'
+          git push origin HEAD:main
