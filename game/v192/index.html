@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, interactive-widget=resizes-visual">
+		<meta name="robots" content="noindex"><link rel="license" href="Godot-LICENSE.txt"><title>OCD Fighter | نسخة تجريبية</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #c9f4ee;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		body{background:#152f40;font-family:Tahoma,Arial,sans-serif}
+#status{background:linear-gradient(#8fdef7,#d2f3ed 59%,#fff0c4);gap:2vh;visibility:visible;}
+#status-splash,#status-progress{position:static;margin:0;}
+#status-splash{width:min(79vw,64vh);height:auto}
+#status-progress{display:block;width:min(55vw,42vh);height:16px;accent-color:#10946f}
+#info{text-align:center;font-size:clamp(13px,min(4.1vw,3vh),20px);line-height:1.85;color:#15445b;padding:0 6vw}
+#info b{display:inline-block;background:#145275;color:#fff;border-radius:2em;padding:0.25em 1.3em;margin-bottom:0.75em}
+#finished:not([hidden]){position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.6vh;background:linear-gradient(#9adfec,#d5f4e7 54%,#fff0c4);color:#144c49}
+#finished img{width:min(67vw,52vh);margin-bottom:2vh}
+#finished h1{margin:0;font-size:clamp(20px,min(7.5vw,7vh),44px)}
+#finished p{margin:0;font-size:clamp(15px,min(4.8vw,5vh),26px)}</style>
+		<link rel="icon" href="logo.png">
+	</head>
+	<body><main id="finished" dir="rtl" hidden>
+  <img src="logo.png" alt="OCD Fighter">
+  <h1>انتهت اللعبة</h1>
+  <p>يمكنك الآن إغلاق الصفحة.</p>
+</main>
+		<canvas id="canvas">
+			يرجى تحديث المتصفّح لتشغيل اللعبة.
+		</canvas>
+
+		<noscript>
+			يرجى تفعيل جافاسكريبت لتشغيل اللعبة.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true" src="logo.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="info" dir="rtl"><b>نسخة تجريبية 1.9.2</b><br>استخدم اسمًا مستعارًا وإجابات خيالية.<br>يُرسل البريد الفعلي عند طلب التحقّق، وتُفعّل التنبيهات بعد تأكيد العنوان.<br>تبدأ تجربة جديدة عند إعادة تحميل الصفحة.</div><div id="status-notice"></div>
+		</div>
+
+		<script>
+// Only cache immutable compressed assets. Game state and player input stay out of this cache.
+(() => {
+  const files = {
+  "core": {
+    "name": "core-9ed85643181ce4.bin",
+    "size": 10153810,
+    "codec": "gzip"
+  },
+  "small": {
+    "name": "small-ac3e5f2f60df03.bin",
+    "size": 7095787,
+    "codec": "brotli"
+  },
+  "part0": {
+    "name": "part0-1ef4e6cd2b24a7.bin",
+    "size": 5895242,
+    "codec": "gzip"
+  },
+  "part1": {
+    "name": "part1-f221b0e397103b.bin",
+    "size": 5829623,
+    "codec": "gzip"
+  },
+  "part2": {
+    "name": "part2-9787460a3c1b4c.bin",
+    "size": 5762550,
+    "codec": "gzip"
+  },
+  "part3": {
+    "name": "part3-6eb6cba3d17bf8.bin",
+    "size": 5724238,
+    "codec": "gzip"
+  }
+};
+  let format = "core";
+  try { new DecompressionStream("brotli"); format = "small"; } catch {}
+  const cacheName = "ocd-fighter-v192";
+  const cache = (async () => {
+    try { return await caches.open(cacheName); } catch { return null; }
+  })();
+  const use = async key => {
+    const {name, size, codec} = files[key];
+    const store = await cache;
+    const url = new URL(name, location.href);
+    let response;
+    try { response = await store?.match(url); } catch {}
+    if (response) return response.body.pipeThrough(new DecompressionStream(codec));
+    const engine = key === format;
+    for (let attempt=0; attempt<2; attempt++) {
+      try {
+        response = await fetch(url, {
+          cache: attempt ? "reload" : "force-cache",
+          priority: engine ? "high" : "auto"
+        });
+        if (!response.ok || !response.body || response.headers.get("content-type")?.includes("text/html")) {
+          throw new Error("تعذّر تحميل ملفات اللعبة.");
+        }
+        const bytes = Number(response.headers.get("Content-Length"));
+        if (bytes && !response.headers.has("Content-Encoding") && bytes !== size) throw new Error("ملف غير مكتمل.");
+        // Start streaming WASM before all of the pack arrives. Cache compressed bytes only.
+        if (store) response.clone().blob().then(blob => {
+          if (blob.size === size) return store.put(url, new Response(blob));
+        }).catch(() => {});
+        return response.body.pipeThrough(new DecompressionStream(codec));
+      } catch (err) { if (attempt) throw err; }
+    }
+  };
+  // Start all requests while the Godot glue is being parsed. Preserve pack order.
+  const load = (keys, type) => {
+    const parts = keys.map(key => use(key).then(stream => ({stream}), error => ({error})));
+    const stream = new ReadableStream({
+      async start(controller) {
+        for (const pending of parts) {
+          const part = await pending;
+          if (part.error) throw part.error;
+          const reader = part.stream.getReader();
+          for (;;) {
+            const next = await reader.read();
+            if (next.done) break;
+            controller.enqueue(next.value);
+          }
+        }
+        controller.close();
+      }
+    });
+    return new Response(stream, {headers: {"Content-Type": type}});
+  };
+  const resources = new Map([
+    ["index.wasm", load([format], "application/wasm")],
+    ["index.pck", load(["part0", "part1", "part2", "part3"], "application/octet-stream")]
+  ]);
+  window.fetchGameResource = async file => {
+    const response = resources.get(file);
+    if (!response) return fetch(file);
+    resources.delete(file);
+    return response;
+  };
+})();
+
+// Opt-in diagnostic overlay only. There is no telemetry or storage.
+if (new URLSearchParams(location.search).has("measure")) {
+  const output=document.createElement("output");
+  output.style.cssText="position:fixed;z-index:99999;left:0;top:0;background:#000e;color:white;font:12px monospace;direction:ltr;pointer-events:none;white-space:pre;padding:4px";
+  document.body.append(output);
+  let first=0, setup=0, draws=0, prior=0, last=0, t0=0, frames=0, slow=0, worst=0, done=false;
+  const proto=window.WebGL2RenderingContext?.prototype;
+  if (proto) for (const method of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) {
+    const orig=proto[method];
+    proto[method]=function(...args){draws++;return Reflect.apply(orig,this,args)};
+  }
+  function update(t) {
+    if (!first && draws) first=t;
+    if(!setup && document.querySelector('input[placeholder],textarea[placeholder]')) setup=t;
+    if(setup && draws!==prior){
+      if(!t0) t0=t;
+      else {frames++;worst=Math.max(worst,t-last);if(t-last>33.5)slow++}
+      prior=draws;last=t;
+    }
+    const res=performance.getEntriesByType('resource'),bin=res.filter(r=>r.name.includes('.bin'));
+    const format=bin.some(r=>r.name.includes('small-'))?'br':bin.length?'gz':'cached';
+    const heap=performance.memory?.usedJSHeapSize;
+    output.textContent='First draw '+Math.round(first)+' ms | '+format+' | input '+Math.round(setup)+' ms'+
+      '\n'+(res.reduce((s,r)=>s+r.transferSize,0)/1e6).toFixed(2)+' MB | JS heap '+(heap?Math.round(heap/1048576):'?')+' MiB'+
+      '\n'+(frames*1000/Math.max(1,last-t0)).toFixed(1)+' fps | '+slow+' >33ms | max '+Math.round(worst)+' ms'+
+      '\n'+Math.round(last-t0)+' ms '+(document.hidden?'hidden':(last-t0>5000?'done':'sampling'));
+    if(t0 && last-t0>5000)done=true;
+    if(!done)requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+</script>
+<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"ensureCrossOriginIsolationHeaders":false,"executable":"index","fileSizes":{"index.pck":23691196,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"virtualKeyboard":false,"persistentPaths":[]};
+const GODOT_THREADS_ENABLED = false;
+GODOT_CONFIG.onExit = function (code) {
+    if (code !== 0) return;
+    document.getElementById('canvas').remove();
+    document.getElementById('finished').hidden = false;
+    if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(function () {});
+    }
+};
+(() => {
+  const canvas = document.getElementById("canvas");
+  const viewport = window.visualViewport;
+  const safeArea = document.createElement("div");
+  safeArea.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";
+  document.body.appendChild(safeArea);
+  let frame = 0;
+  let settleTimer = 0;
+  let keyboardClosing = false;
+  function fitCanvas() {
+    frame = 0;
+    if (!canvas.isConnected || document.hidden || keyboardClosing || document.activeElement?.closest(".paper-field")) return;
+    const inset = getComputedStyle(safeArea);
+    const left = parseFloat(inset.paddingLeft) || 0;
+    const top = parseFloat(inset.paddingTop) || 0;
+    const availableWidth = Math.min(innerWidth, viewport?.width || innerWidth) - left - (parseFloat(inset.paddingRight) || 0);
+    const availableHeight = Math.min(innerHeight, viewport?.height || innerHeight) - top - (parseFloat(inset.paddingBottom) || 0);
+    if (availableWidth < 100 || availableHeight < 100) return;
+    const width = Math.min(availableWidth, availableHeight * 9 / 16);
+    const height = Math.min(availableHeight, width * 2.24);
+    const density = Math.min(1080 / width, Math.max(1.5, Math.min(2.25, devicePixelRatio || 1)));
+    const pixelWidth = Math.round(width * density);
+    const pixelHeight = Math.round(height * density);
+    Object.assign(canvas.style, {
+      position: "fixed", touchAction: "none",
+      left: Math.round(left + (viewport?.offsetLeft || 0) + (availableWidth - width) / 2) + "px",
+      top: Math.round(top + (viewport?.offsetTop || 0) + (availableHeight - height) / 2) + "px",
+      width: width + "px", height: height + "px"
+    });
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  }
+  function scheduleLayout() {
+    if (!frame) frame = requestAnimationFrame(fitCanvas);
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      keyboardClosing = false;
+      if (!frame) frame = requestAnimationFrame(fitCanvas);
+    }, keyboardClosing ? 420 : 180);
+  }
+  for (const event of ["resize", "orientationchange", "pageshow"]) window.addEventListener(event, scheduleLayout);
+  viewport?.addEventListener("resize", scheduleLayout);
+  viewport?.addEventListener("scroll", scheduleLayout);
+  document.addEventListener("visibilitychange", scheduleLayout);
+  document.addEventListener("fullscreenchange", scheduleLayout);
+  document.addEventListener("focusout", event => {
+    if (!event.target.closest(".paper-field")) return;
+    keyboardClosing = true;
+    scheduleLayout();
+  });
+  fitCanvas();
+})();
+
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err); window.parent.postMessage("ocd-load-error",location.origin);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nيتطلّب تشغيل اللعبة متصفّحًا يدعم الميزات التالية\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden'); window.parent.postMessage('ocd-game-ready',location.origin);
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>

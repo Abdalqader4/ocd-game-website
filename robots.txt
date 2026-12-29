@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://abdalqader4.github.io/ocd-game-website/sitemap.xml
